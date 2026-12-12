@@ -123,10 +123,11 @@ Checked items have implementation or automated evidence at the revision noted be
   - [ ] Prove real Hermes replies and isolation across two separately configured profiles.
 - [ ] **4. Outbound authenticated tools, notifications and reconnect**
   - [x] Implement and document the server-side versioned polling contract, catalog and correlated tool exchange.
-  - [x] Register native Kodor discovery and invocation tools.
+  - [x] Define native Kodor discovery and invocation tool handlers and schemas.
+  - [ ] Wire tool registration into the plugin entry point and verify live discovery.
   - [x] Implement durable notification IDs, polling, scoped acknowledgements and queue limits.
   - [x] Test simulated tool correlation, duplicate result rejection and cross-device denial.
-  - [ ] Agree the contract with Kodor and implement the client using its existing scoped registry.
+  - [ ] Implement the protocol-1 client in Kodor using its existing scoped registry; the merged Kodor documentation references this contract.
   - [ ] Verify invocation-time permission checks, schema validation, reconnect/backoff, notification deduplication and cancellation behavior end to end.
 - [ ] **5. Messaging/Desktop setup and documentation**
   - [x] Declare Messaging configuration metadata and document installation, TLS setup and owner CLI issuance/revocation.

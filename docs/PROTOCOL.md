@@ -57,8 +57,10 @@ may appear. All endpoints require the active device credential.
   "request_id":"UUID","result":{...}}. Stale, duplicate or mismatched results
   return 409. Maximum 32 KiB. Do not retry an uncertain tool invocation.
 
-Hermes exposes kodor_list_tools and kodor_call_tool using its native tool SDK.
-They are usable only inside a live API-server turn with the bridge-owned
+The plugin defines kodor_list_tools and kodor_call_tool using the native tool
+SDK. The current entry point registers only the platform; wire register_tools
+and verify live discovery before claiming these tools are available. The
+handlers are usable only inside a live API-server turn with the bridge-owned
 session key. The handler never accepts a device ID from the model. The bridge
 uses a stable random device session ID and the same value as its scoped
 memory key. Catalogs and tool requests/results live only in memory, expire,

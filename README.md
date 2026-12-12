@@ -60,7 +60,9 @@ See [SPECIFICATION.md](SPECIFICATION.md) for the target and
 [docs/PROTOCOL.md](docs/PROTOCOL.md) for the implemented subset. The scoped
 bridge deliberately rejects arbitrary upstream routes, streaming, caller-supplied
 session IDs, chat tool definitions, model overrides and owner operations.
-Enable the native `kodor` toolset for the dedicated profile's API server only.
+The native `kodor` tool handlers are defined, but the current plugin entry
+point registers only the platform. Wire tool registration and validate live
+discovery before enabling this toolset in the dedicated profile's API server.
 Tools require an active Kodor turn and a current catalog from that same device;
 Kodor must enforce its own grants and validate arguments when executing them.
 
