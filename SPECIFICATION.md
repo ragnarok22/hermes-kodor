@@ -104,24 +104,78 @@ Version the plugin separately from Kodor. Document minimum supported Hermes and 
 
 ## 8. Implementation milestones
 
-1. Verify Hermes SDK and Messaging extension contracts; create packaging, manifest, profile-local configuration and registration tests.
-2. Implement pairing code issuance/consumption, scoped credentials, persistent device inventory and secure revocation with concurrency tests.
-3. Implement authorized profile-scoped model/turn routing compatible with Kodor's existing Hermes client. Prove a real reply; do not route one device to another profile.
-4. Agree and implement the outbound authenticated channel for tools, notifications and reconnect; validate the complete interaction with Kodor's registry.
-5. Add Messaging/Desktop setup UI, accessibility and installation documentation. Integrate guided setup, diagnostics and explicit revocation.
-6. Run live two-device acceptance, fault injection, upgrade/rollback and security review. Publish the first release only after these gates.
+Checked items have implementation or automated evidence at the revision noted below. Unchecked items remain open, including partially implemented requirements. Parent milestones are checked only when all their requirements are met.
+
+- [ ] **1. SDK, packaging and registration**
+  - [x] Inspect the Hermes v1.0.0 platform adapter, registry and Messaging catalog contracts.
+  - [x] Add the native directory entry point, manifest, Python project and profile-local configuration.
+  - [x] Pass Hermes v1.0.0 plugin doctor and validate checks in CI.
+  - [ ] Verify native registration and the Messaging card in a clean running Hermes profile.
+  - [ ] Verify package builds, dependency locking and supported Desktop setup fields.
+- [ ] **2. Pairing, credentials and inventory**
+  - [x] Implement short-lived, single-use pairing codes and transactional exchange with a concurrent-exchange test.
+  - [x] Implement scoped credentials, persisted device inventory, rotation and revocation.
+  - [x] Test expiry, device binding, rotation and rejection of revoked credentials.
+  - [ ] Validate all credential failure cases, revocation races and live connection invalidation.
+- [ ] **3. Profile-scoped model and turn routing**
+  - [x] Implement allowlisted v1 model and text completion endpoints with server-owned conversation identity.
+  - [x] Pass the simulated upstream HTTP contract and distinct-device session test.
+  - [ ] Prove real Hermes replies and isolation across two separately configured profiles.
+- [ ] **4. Outbound authenticated tools, notifications and reconnect**
+  - [x] Implement and document the server-side versioned polling contract, catalog and correlated tool exchange.
+  - [x] Register native Kodor discovery and invocation tools.
+  - [x] Implement durable notification IDs, polling, scoped acknowledgements and queue limits.
+  - [x] Test simulated tool correlation, duplicate result rejection and cross-device denial.
+  - [ ] Agree the contract with Kodor and implement the client using its existing scoped registry.
+  - [ ] Verify invocation-time permission checks, schema validation, reconnect/backoff, notification deduplication and cancellation behavior end to end.
+- [ ] **5. Messaging/Desktop setup and documentation**
+  - [x] Declare Messaging configuration metadata and document installation, TLS setup and owner CLI issuance/revocation.
+  - [ ] Implement and validate native owner-facing pairing, inventory, status and revocation UI.
+  - [ ] Complete accessible Kodor guided setup with real reply and tool verification before committing a connection.
+  - [ ] Verify discovery, simplified installation, diagnostics and uninstall behavior.
+- [ ] **6. Acceptance and release**
+  - [x] Pass the current CI matrix (Python 3.11/3.12 and Hermes v1.0.0 validation).
+  - [ ] Complete formatting, typing, packaging and remaining integration test gates.
+  - [ ] Run live two-device acceptance, fault injection, upgrade/rollback and security review.
+  - [ ] Publish the first reviewed stable release only after all acceptance gates pass.
 
 ## 9. Acceptance criteria
 
-- Installation/enablement succeeds in a clean supported Hermes profile and the Kodor card appears.
-- Pairing code expires, cannot be replayed, and concurrent exchanges cannot issue multiple grants. Unknown, malformed, stolen-but-expired and revoked credentials fail closed.
-- Pair two devices to distinct profiles. Requests, replies, tools and notifications never cross device/profile boundaries.
-- Verify one actual reply and one authorized local tool through Kodor, plus rejection of a revoked tool and owner-only actions.
-- Deliver a notification exactly once, with no unsolicited speech. Reconnect after network loss and restart without replaying commands.
-- Reject redirects, unsafe endpoints, oversized payloads, invalid identifiers and invalid authentication; confirm secrets and conversation content are not exposed in plugin logs.
-- Test cancellation, timeout, disconnect, re-pairing, credential rotation and revocation during an active connection.
-- Exercise real Kodor guided setup, Hermes Messaging UI and standalone operation without manual SSH forwarding. Record supported versions and test evidence, without keys or transcripts.
-- Run all automated tests and review the security boundaries before claiming production readiness.
+The full acceptance criteria below remain open until every part of each criterion is verified. Subchecks distinguish verified behavior from remaining evidence; a successful mock test is not a live acceptance test.
+
+- [ ] Installation/enablement succeeds in a clean supported Hermes profile and the Kodor card appears.
+  - [x] Hermes v1.0.0 doctor and validate pass in CI.
+  - [ ] Verify clean live installation, enablement and Messaging card.
+- [ ] Pairing code expires, cannot be replayed, and concurrent exchanges cannot issue multiple grants. Unknown, malformed, stolen-but-expired and revoked credentials fail closed.
+  - [x] Unit tests cover single-use concurrent exchange, code expiry, device binding and revoked grant rejection.
+  - [ ] Test all remaining malformed, unknown and expired credential cases explicitly.
+- [ ] Pair two devices to distinct profiles. Requests, replies, tools and notifications never cross device/profile boundaries.
+  - [x] Simulated tests verify distinct device session IDs and cross-device tool-result and notification isolation.
+  - [ ] Verify two real devices assigned to distinct profiles and all cross-profile boundaries.
+- [ ] Verify one actual reply and one authorized local tool through Kodor, plus rejection of a revoked tool and owner-only actions.
+  - [x] Simulated text reply and tool exchange pass; non-granted tool calls are rejected in the channel test.
+  - [ ] Verify real reply, real registry invocation, revoked tool denial and owner-operation rejection through Kodor.
+- [ ] Deliver a notification exactly once, with no unsolicited speech. Reconnect after network loss and restart without replaying commands.
+  - [x] Server tests verify stable notification IDs, device-scoped acknowledgement and speak=false.
+  - [ ] Verify client deduplication, no unsolicited speech, network loss and restart recovery without replay.
+- [ ] Reject redirects, unsafe endpoints, oversized payloads, invalid identifiers and invalid authentication; confirm secrets and conversation content are not exposed in plugin logs.
+  - [x] Simulated HTTP test verifies unsupported chat fields and non-allowlisted route rejection.
+  - [ ] Complete explicit negative tests for all transport/input cases and verify log redaction.
+- [ ] Test cancellation, timeout, disconnect, re-pairing, credential rotation and revocation during an active connection.
+  - [x] Unit tests verify credential rotation and revocation.
+  - [ ] Verify remaining failure paths and revocation during a live turn or channel exchange.
+- [ ] Exercise real Kodor guided setup, Hermes Messaging UI and standalone operation without manual SSH forwarding. Record supported versions and test evidence, without keys or transcripts.
+- [ ] Run all automated tests and review the security boundaries before claiming production readiness.
+  - [x] Current Ruff, pytest and Hermes v1.0.0 contract validation jobs pass.
+  - [ ] Finish all planned automated gates and independent security review.
+
+### Evidence and scope
+
+- Implementation revision: [cb0d965](https://github.com/ragnarok22/hermes-kodor/commit/cb0d96539c535e683fb3a99b5b223d8e24b9d7f4).
+- [CI run 49034498690](https://github.com/ragnarok22/hermes-kodor/actions/runs/49034498690): all three jobs succeeded (Python 3.11, Python 3.12, Hermes v1.0.0 contract).
+- Automated HTTP tests use a simulated upstream. Native SDK validation does not establish live agent or Desktop compatibility.
+- The companion currently requires a trusted HTTPS reverse proxy and a separate loopback API per profile. Multiplexed routing is not supported. The Kodor client channel and native owner pairing UI remain open.
+- No production deployment, live acceptance or stable release has been verified.
 
 ## 10. Out of scope for the first release
 
