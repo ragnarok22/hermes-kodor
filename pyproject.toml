@@ -1,0 +1,20 @@
+[project]
+name = "hermes-kodor"
+version = "0.1.0"
+description = "Profile-scoped Kodor bridge for Hermes Agent"
+requires-python = ">=3.11"
+dependencies = ["aiohttp>=3.11,<4"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100

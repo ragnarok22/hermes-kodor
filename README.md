@@ -1,29 +1,73 @@
 # Hermes Kodor
 
-A planned integration plugin that connects [Kodor](https://github.com/ragnarok22/kodor), a local-first smart display, to a user's [Hermes Agent](https://github.com/NousResearch/hermes-agent) profile.
+Native Hermes Agent 1.0+ platform plugin and scoped HTTP bridge for Kodor.
+**Development build, not a verified production release.** Initial pairing and
+text transport are implemented; live Hermes and Kodor acceptance is outstanding.
+The notification polling contract is server-side only until Kodor implements it.
+Device-local tools and native owner pairing UI remain unsupported; do not expose
+the Kodor MCP port or use an unrestricted API key as a workaround.
 
-**Status: specification only.** No installable plugin, server, published package or release exists yet. See [SPECIFICATION.md](SPECIFICATION.md) for the implementation contract and acceptance criteria.
+## Setup
 
-## What it will do
+Use a dedicated, least-privilege Hermes profile with its official API server
+enabled on IPv4 loopback, a private API_SERVER_KEY, and an explicitly approved
+model alias. Disable any agent tools that should not be usable from the display.
+The bridge cannot sandbox Hermes' own toolsets. Use a unique API port and bridge
+port per profile; do not point a profile at another profile's API server.
+Multiplexed routing is not supported by this implementation.
 
-- Appear as **Kodor** in Hermes Connections → Messaging on supported Hermes releases.
-- Pair each display to an explicitly selected Hermes profile with a short-lived, single-use approval code; no shared administrator API key is copied to the device.
-- Send user-initiated requests to the selected profile and deliver replies to the display.
-- Allow the profile to invoke only owner-approved Kodor tools, and send asynchronous notifications to the device without unsolicited spoken replies.
-- Keep connections independent, recover after restarts and network interruptions, and allow the owner to revoke access.
+Install this development revision (not a stable release):
 
-Kodor owns the device UI, audio, local utilities, device authorization and widget configuration. This repository owns the Hermes-side integration, profile routing, pairing and connection lifecycle. Neither project should depend on the other's internal implementation.
+```sh
+hermes -p PROFILE plugins install ragnarok22/hermes-kodor --ref main
+hermes -p PROFILE plugins enable hermes-kodor
+```
 
-## Installation
+Use the profile's Messaging settings or configuration:
 
-Installation instructions will be published with the first tested release. The target is installation through the supported Hermes plugin workflow, with minimal configuration and no manual SSH tunnels. Do not run an unimplemented or unverified pairing service.
+```dotenv
+KODOR_PORT=8643
+KODOR_UPSTREAM=http://127.0.0.1:8642/v1
+KODOR_MODEL=hermes
+KODOR_PUBLIC_URL=https://display.example.org/v1
+```
+
+Set the existing API server credential in the same profile through Hermes.
+Enable the Kodor messaging platform and restart that profile's gateway.
+The listener binds only to 127.0.0.1. Configure an owner-controlled HTTPS
+reverse proxy to the bridge port, never directly to the general API server.
+Use a trusted certificate, disable request/header logging, cap request size
+and connection concurrency, and preserve the path. Do not expose the listener
+directly. Assign distinct HTTPS hostnames and ports to distinct profiles.
+
+From the installed plugin directory, using the Hermes Python interpreter:
+
+```sh
+python -m kodor_bridge.cli --home "$PROFILE_HOME" pair --name "Kitchen" --url https://display.example.org/v1
+python -m kodor_bridge.cli --home "$PROFILE_HOME" devices
+python -m kodor_bridge.cli --home "$PROFILE_HOME" revoke DEVICE_UUID
+```
+
+Keep the one-time code private; optionally bind it to a known UUID with
+`--device`. Enter it and the URL in the Kodor pairing setup from PR #67.
+The first complete chat reply activates the candidate credential and retires
+the previous one. Failed attempts do not rotate an existing active grant.
+Remote revocation must be performed in Hermes until Kodor supports the route.
+
+## Protocol
+
+See [SPECIFICATION.md](SPECIFICATION.md) for the target and
+[docs/PROTOCOL.md](docs/PROTOCOL.md) for the implemented subset. The scoped
+bridge deliberately rejects arbitrary upstream routes, streaming, caller-supplied
+session IDs, tool definitions, model overrides and owner operations.
 
 ## Development
 
-The implementation will target Python and the supported Hermes plugin SDK, with independently versioned protocol contracts, a test suite, CI and documented compatibility. The initial reference is Hermes Agent v1.0.0; verify the actual platform and Desktop extension contracts before shipping.
+```sh
+uv sync
+uv run ruff check .
+uv run pytest -q
+```
 
-- [Implementation specification](SPECIFICATION.md)
-- [Kodor repository](https://github.com/ragnarok22/kodor)
-- [Hermes Agent repository](https://github.com/NousResearch/hermes-agent)
-
-Intended license: Apache-2.0. Add the actual license text before publishing code or a release.
+No release has been published. The tests use a fake upstream; they do not prove
+real gateway loading, device tool execution or deployment readiness.

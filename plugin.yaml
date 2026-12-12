@@ -1,0 +1,25 @@
+name: hermes-kodor
+label: Kodor
+kind: platform
+version: "0.1.0"
+requires_hermes: ">=1.0.0"
+description: Profile-scoped pairing and messaging bridge for Kodor displays.
+author: Reinier Hernandez
+license: Apache-2.0
+homepage: https://github.com/ragnarok22/hermes-kodor
+optional_env:
+  - name: KODOR_PORT
+    description: Unique loopback bridge port for this profile
+    password: false
+  - name: KODOR_UPSTREAM
+    description: This profile's loopback Hermes API URL ending in /v1
+    password: false
+  - name: KODOR_MODEL
+    description: Approved Hermes API model alias
+    password: false
+  - name: KODOR_PUBLIC_URL
+    description: Trusted HTTPS display-facing URL ending in /v1
+    password: false
+  - name: KODOR_HOME_CHANNEL
+    description: Paired device UUID for scheduled notifications
+    password: false

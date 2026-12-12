@@ -1,6 +1,6 @@
 # Hermes Kodor — implementation specification
 
-Status: proposed, not deployed. This document defines requirements for the first implementation, not a promise that Hermes currently exposes every required extension point.
+Status: development implementation, not deployed or accepted. This document defines the full target. See docs/PROTOCOL.md for implemented behavior and explicitly outstanding requirements.
 
 ## 1. Goal and boundary
 
