@@ -17,3 +17,25 @@ jobs:
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run pytest -q
+
+  hermes-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
+          path: hermes-upstream
+      - run: uv sync --project hermes-upstream --locked --no-dev --python 3.14
+      - name: Stage clean plugin
+        run: |
+          mkdir -p "$RUNNER_TEMP/source/hermes-kodor" "$RUNNER_TEMP/hermes-home"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source/hermes-kodor"
+          echo "HERMES_HOME=$RUNNER_TEMP/hermes-home" >> "$GITHUB_ENV"
+          echo "PLUGIN_DIR=$RUNNER_TEMP/source/hermes-kodor" >> "$GITHUB_ENV"
+      - name: Validate native Hermes 1.0 manifest and imports
+        run: |
+          uv run --project hermes-upstream --locked --no-dev hermes plugins doctor "$PLUGIN_DIR" --ci
+          uv run --project hermes-upstream --locked --no-dev hermes plugins validate "$PLUGIN_DIR" --install-deps

@@ -3,8 +3,8 @@
 Native Hermes Agent 1.0+ platform plugin and scoped HTTP bridge for Kodor.
 **Development build, not a verified production release.** Initial pairing and
 text transport are implemented; live Hermes and Kodor acceptance is outstanding.
-The notification polling contract is server-side only until Kodor implements it.
-Device-local tools and native owner pairing UI remain unsupported; do not expose
+The notification and local-tool polling contracts are server-side only until
+Kodor implements them. Native owner pairing UI remains unsupported; do not expose
 the Kodor MCP port or use an unrestricted API key as a workaround.
 
 ## Setup
@@ -59,7 +59,10 @@ Remote revocation must be performed in Hermes until Kodor supports the route.
 See [SPECIFICATION.md](SPECIFICATION.md) for the target and
 [docs/PROTOCOL.md](docs/PROTOCOL.md) for the implemented subset. The scoped
 bridge deliberately rejects arbitrary upstream routes, streaming, caller-supplied
-session IDs, tool definitions, model overrides and owner operations.
+session IDs, chat tool definitions, model overrides and owner operations.
+Enable the native `kodor` toolset for the dedicated profile's API server only.
+Tools require an active Kodor turn and a current catalog from that same device;
+Kodor must enforce its own grants and validate arguments when executing them.
 
 ## Development
 

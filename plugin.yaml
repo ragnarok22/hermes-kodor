@@ -23,3 +23,6 @@ optional_env:
   - name: KODOR_HOME_CHANNEL
     description: Paired device UUID for scheduled notifications
     password: false
+provides_tools:
+  - kodor_list_tools
+  - kodor_call_tool

@@ -32,9 +32,36 @@ origin denied, 404 unimplemented route, 429 concurrent turn limit,
 502 upstream or incomplete reply, 503 service failure. No automatic retry
 of potentially side-effecting turns.
 
-The Kodor client has not implemented the notification protocol. Local tool
-transport and Responses SSE are not implemented. Do not claim these features
-or remote cancellation are supported. Native Messaging provides platform
+The Kodor client has not implemented notification or tool polling. Responses
+SSE is not implemented. Do not claim end-to-end tool support or remote
+cancellation are supported. Native Messaging provides platform
 configuration, not custom owner action buttons. Use local CLI for issuance
 and revocation. Profile identity depends on a separate owner-configured
 loopback API and profile home; no multiplexed backend is supported.
+
+## Local tool channel (server-side)
+
+The device must refresh its catalog at least every 60 seconds, sending only
+tools granted by its existing registry. No owner or administrative operations
+may appear. All endpoints require the active device credential.
+
+- POST /v1/kodor/channel/catalog: {"protocol":1,"tools":[{"name":"timers.list",
+  "description":"List timers","inputSchema":{"type":"object"}}]}. Max 64 tools,
+  32 KiB JSON. A replacement catalog immediately invalidates removed tools.
+- GET /v1/kodor/channel/tools: {"protocol":1,"request":null} or an object with
+  protocol, turn_id, request_id, name, arguments. A request is dispatched once.
+  Poll independently of the pending text request. The client validates the
+  authenticated identity, request ID, current grant, tool schema and arguments
+  again, executes at most once, and reports the actual outcome.
+- POST /v1/kodor/channel/result: {"protocol":1,"turn_id":"UUID",
+  "request_id":"UUID","result":{...}}. Stale, duplicate or mismatched results
+  return 409. Maximum 32 KiB. Do not retry an uncertain tool invocation.
+
+Hermes exposes kodor_list_tools and kodor_call_tool using its native tool SDK.
+They are usable only inside a live API-server turn with the bridge-owned
+session key. The handler never accepts a device ID from the model. The bridge
+uses a stable random device session ID and the same value as its scoped
+memory key. Catalogs and tool requests/results live only in memory, expire,
+and are cleared on shutdown or turn completion. A timed-out invocation has an
+unknown outcome. In-process plugin loading is required; isolated tool workers
+without the live bridge fail closed. A real Hermes/Kodor test is still needed.

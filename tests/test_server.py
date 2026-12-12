@@ -21,7 +21,8 @@ def test_http_contract(tmp_path):
             return web.json_response({
                 "choices": [{"finish_reason": "stop",
                              "message": {"role": "assistant", "content": "Hello"}}],
-            }, headers={"X-Hermes-Session-Id": session})
+            }, headers={"X-Hermes-Session-Id": session,
+                        "X-Hermes-Session-Key": request.headers["X-Hermes-Session-Key"]})
 
         app = web.Application()
         app.router.add_post("/v1/chat/completions", upstream)

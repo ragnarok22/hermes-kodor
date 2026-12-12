@@ -6,6 +6,7 @@ from uuid import UUID
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 
+from .channel import Channel, checked_json
 from .store import Store
 
 MAX_BODY = 64 * 1024
@@ -58,6 +59,7 @@ class Bridge:
         self.owns_session = session is None
         self.runner = None
         self.busy = set()
+        self.channel = Channel(self.store)
         self.app = web.Application(middlewares=[boundary], client_max_size=MAX_BODY)
         self.app.add_routes([
             web.post("/v1/kodor/pair", self.pair),
@@ -66,6 +68,9 @@ class Bridge:
             web.post("/v1/kodor/revoke", self.revoke),
             web.get("/v1/kodor/channel/notifications", self.poll, allow_head=False),
             web.post("/v1/kodor/channel/ack", self.ack),
+            web.post("/v1/kodor/channel/catalog", self.catalog),
+            web.get("/v1/kodor/channel/tools", self.tool_poll, allow_head=False),
+            web.post("/v1/kodor/channel/result", self.tool_result),
         ])
 
     async def start(self):
@@ -76,6 +81,7 @@ class Bridge:
         await web.TCPSite(self.runner, "127.0.0.1", self.settings.port).start()
 
     async def close(self):
+        self.channel.close()
         if self.runner:
             await self.runner.cleanup()
             self.runner = None
@@ -121,12 +127,16 @@ class Bridge:
         if device in self.busy or len(self.busy) >= 8:
             return error(429, "busy")
         self.busy.add(device)
+        key = grant["session"]
         try:
             if not self.store.authenticate(token):
                 return error(401, "unauthorized")
+            if grant["active"]:
+                self.channel.begin(grant, token)
             headers = {
                 "Authorization": "Bearer " + self.settings.upstream_key,
-                "X-Hermes-Session-Id": grant["session"],
+                "X-Hermes-Session-Id": key,
+                "X-Hermes-Session-Key": key,
             }
             async with self.session.post(
                 self.settings.upstream + "/chat/completions",
@@ -134,7 +144,8 @@ class Bridge:
                 headers=headers, allow_redirects=False,
             ) as reply:
                 if (reply.status != 200
-                        or reply.headers.get("X-Hermes-Session-Id") != grant["session"]):
+                        or reply.headers.get("X-Hermes-Session-Id") != key
+                        or reply.headers.get("X-Hermes-Session-Key") != key):
                     return error(502, "upstream_rejected")
                 payload = bytearray()
                 async for chunk in reply.content.iter_chunked(16384):
@@ -163,6 +174,7 @@ class Bridge:
                                       "choices": [{"index": 0, "finish_reason": "stop",
                                       "message": {"role": "assistant", "content": answer["content"]}}]})
         finally:
+            self.channel.end(key)
             self.busy.discard(device)
 
     async def revoke(self, request):
@@ -190,3 +202,34 @@ class Bridge:
         except (LookupError, ValueError):
             return error(401, "unauthorized")
         return web.json_response({"acknowledged": True})
+
+    async def catalog(self, request):
+        grant = self.store.authenticate(bearer(request), active_only=True)
+        if not grant:
+            return error(401, "unauthorized")
+        data = await body(request)
+        if set(data) != {"protocol", "tools"} or type(data["protocol"]) is not int or data["protocol"] != 1:
+            return error(400, "invalid_protocol")
+        self.channel.catalog(grant, data["tools"])
+        return web.json_response({"protocol": 1, "accepted": True})
+
+    async def tool_poll(self, request):
+        grant = self.store.authenticate(bearer(request), active_only=True)
+        if not grant:
+            return error(401, "unauthorized")
+        return web.json_response({"protocol": 1, "request": self.channel.poll(grant)})
+
+    async def tool_result(self, request):
+        grant = self.store.authenticate(bearer(request), active_only=True)
+        if not grant:
+            return error(401, "unauthorized")
+        data = await body(request)
+        if (set(data) != {"protocol", "turn_id", "request_id", "result"}
+                or type(data["protocol"]) is not int or data["protocol"] != 1
+                or not isinstance(data["turn_id"], str)
+                or not isinstance(data["request_id"], str)
+                or not isinstance(data["result"], dict) or not checked_json(data["result"])):
+            return error(400, "invalid_tool_result")
+        if not self.channel.result(grant, data):
+            return error(409, "stale_or_unknown_tool_request")
+        return web.json_response({"protocol": 1, "accepted": True})
