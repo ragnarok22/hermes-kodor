@@ -1,4 +1,6 @@
-"""Hermes directory plugin entry point."""
-from .adapter import register
+"""Hermes directory plugin entry point (lazy, no gateway import at discovery)."""
 
-__all__ = ["register"]
+def register(ctx):
+    from .adapter import register as register_adapter
+
+    register_adapter(ctx)

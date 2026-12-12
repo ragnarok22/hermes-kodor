@@ -34,7 +34,7 @@ async def boundary(request, handler):
         response = error(400, "invalid_request")
     except (TimeoutError, ClientError):
         response = error(502, "upstream_unavailable")
-    except Exception:
+    except Exception:  # noqa: BLE001 - redact unexpected failures at the HTTP boundary
         response = error(503, "service_unavailable")
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -46,7 +46,7 @@ async def body(request):
     async with asyncio.timeout(10):
         data = await request.json()
     if not isinstance(data, dict):
-        raise ValueError("Expected object")
+        raise TypeError("Expected object")
     return data
 
 

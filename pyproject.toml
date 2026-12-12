@@ -18,3 +18,7 @@ pythonpath = ["."]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+
+[tool.ruff.lint]
+# The root is a Hermes directory plugin loaded under a dynamic package name.
+select = ["E4", "E7", "E9", "F", "BLE", "TRY004"]

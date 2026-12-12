@@ -42,7 +42,7 @@ class KodorAdapter(BasePlatformAdapter):
         bridge = Bridge(self.settings)
         try:
             await bridge.start()
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             await bridge.close()
             return False
         self.bridge = bridge
