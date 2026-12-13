@@ -58,8 +58,8 @@ may appear. All endpoints require the active device credential.
   return 409. Maximum 32 KiB. Do not retry an uncertain tool invocation.
 
 The plugin defines kodor_list_tools and kodor_call_tool using the native tool
-SDK. The current entry point registers only the platform; wire register_tools
-and verify live discovery before claiming these tools are available. The
+SDK. The entry point registers both the platform and the native tools. Verify live
+discovery in an actual Hermes profile before claiming end-to-end support. The
 handlers are usable only inside a live API-server turn with the bridge-owned
 session key. The handler never accepts a device ID from the model. The bridge
 uses a stable random device session ID and the same value as its scoped
